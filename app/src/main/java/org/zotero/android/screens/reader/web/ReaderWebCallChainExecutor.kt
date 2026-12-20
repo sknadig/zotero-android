@@ -624,6 +624,7 @@ class ReaderWebCallChainExecutor @Inject constructor(
 
         data.initialLocation?.let { location ->
             createReaderViewOptions.location = CreateReaderLocation(
+                annotationID = location.annotationID,
                 pageIndex = location.pageIndex,
                 pageLabel = location.pageLabel,
                 position = location.position,

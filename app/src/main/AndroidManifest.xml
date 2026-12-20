@@ -71,6 +71,17 @@
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/epub+zip" />
             </intent-filter>
+
+            <!--zotero:// links, as handled by Zotero desktop and iOS-->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="zotero" />
+                <data android:host="select" />
+                <data android:host="open-pdf" />
+                <data android:host="open" />
+            </intent-filter>
         </activity>
 
         <activity

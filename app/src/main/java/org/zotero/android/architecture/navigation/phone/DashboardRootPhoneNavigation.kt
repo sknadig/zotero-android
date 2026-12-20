@@ -46,6 +46,9 @@ import org.zotero.android.screens.dashboard.DashboardViewEffect
 import org.zotero.android.screens.filter.FilterScreenPhone
 import org.zotero.android.screens.reader.readerNavScreensForPhone
 import org.zotero.android.screens.reader.toReaderScreen
+import org.zotero.android.screens.reader.toReaderScreenReplacingCurrent
+import org.zotero.android.screens.dashboard.deeplink.DeepLinkNavigation
+import timber.log.Timber
 import org.zotero.android.screens.retrievemetadata.RetrieveMetadataScreen
 import org.zotero.android.screens.scanbarcode.ui.ScanBarcodeScreen
 import org.zotero.android.screens.settings.settingsNavScreens
@@ -69,7 +72,8 @@ internal fun DashboardRootPhoneNavigation(
     onExportHtml: (file: File) -> Unit,
     onExitApp:() -> Unit,
     wasPspdfkitInitialized: Boolean,
-    viewEffect: Consumable<DashboardViewEffect>?
+    viewEffect: Consumable<DashboardViewEffect>?,
+    deepLinkNavigation: Consumable<DeepLinkNavigation>?,
 ) {
 
     val navController = rememberNavController()
@@ -86,6 +90,21 @@ internal fun DashboardRootPhoneNavigation(
             is DashboardViewEffect.NavigateToCollectionsScreen -> navigateToCollectionsScreen(
                 navController, consumedEffect.screenArgs
             )
+        }
+    }
+
+    LaunchedEffect(key1 = deepLinkNavigation) {
+        val link = deepLinkNavigation?.consume()
+        if (link != null) {
+            Timber.i("DeepLink: phone navigation handles ${link::class.simpleName}")
+        }
+        when (link) {
+            null -> Unit
+            is DeepLinkNavigation.ToReader -> navigation.toReaderScreenReplacingCurrent(
+                readerParams = link.params,
+                readerEncodedFilePathParam = link.encodedFilePath,
+            )
+            is DeepLinkNavigation.ToItemDetails -> navigation.toItemDetails(link.params)
         }
     }
 

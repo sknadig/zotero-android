@@ -3,6 +3,7 @@ package org.zotero.android.architecture.navigation.tablet
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
@@ -11,6 +12,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import org.zotero.android.architecture.Consumable
+import org.zotero.android.architecture.consumable
+import org.zotero.android.screens.dashboard.deeplink.DeepLinkNavigation
+import org.zotero.android.screens.dashboard.deeplink.TabletDeepLinkRequests
+import timber.log.Timber
+import org.zotero.android.screens.reader.toReaderScreenReplacingCurrent
 import org.zotero.android.architecture.EventBusConstants
 import org.zotero.android.architecture.ScreenArguments
 import org.zotero.android.architecture.navigation.ARG_RETRIEVE_METADATA
@@ -42,12 +48,31 @@ internal fun DashboardRootTopLevelTabletNavigation(
     onExitApp:() -> Unit,
     wasPspdfkitInitialized: Boolean,
     viewEffect: Consumable<DashboardViewEffect>?,
+    deepLinkNavigation: Consumable<DeepLinkNavigation>?,
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val navigation = remember(navController) {
         ZoteroNavigation(navController, dispatcher)
+    }
+    LaunchedEffect(key1 = deepLinkNavigation) {
+        val link = deepLinkNavigation?.consume()
+        if (link != null) {
+            Timber.i("DeepLink: tablet navigation handles ${link::class.simpleName}")
+        }
+        when (link) {
+            null -> Unit
+            is DeepLinkNavigation.ToReader -> navigation.toReaderScreenReplacingCurrent(
+                readerParams = link.params,
+                readerEncodedFilePathParam = link.encodedFilePath,
+            )
+            is DeepLinkNavigation.ToItemDetails -> {
+                // Item details live in the dashboard's right pane: close anything above the dashboard.
+                navController.popBackStack(DashboardRootDestinations.DASHBOARD_SCREEN, inclusive = false)
+                TabletDeepLinkRequests.itemDetails.value = link.params.consumable()
+            }
+        }
     }
 
     ZoteroNavHost(
@@ -146,7 +171,7 @@ private fun NavGraphBuilder.dashboardScreen(
             toZoteroWebViewScreen = toZoteroWebViewScreen,
             navigateToRetrieveMetadata = navigateToRetrieveMetadata,
             onOpenWebpage = onOpenWebpage,
-            viewEffect = viewEffect
+            viewEffect = viewEffect,
         )
     }
 }
