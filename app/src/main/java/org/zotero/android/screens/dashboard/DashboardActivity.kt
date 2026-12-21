@@ -140,6 +140,10 @@ internal class DashboardActivity : BaseActivity() {
             showAppChooserExcludingZoteroApp(share)
         }
 
+        if (savedInstanceState == null) {
+            handleDeepLink(intent)
+        }
+
         val mainCoroutineScope = CoroutineScope(dispatchers.main)
         mainCoroutineScope.launch {
             val wasPspdfkitInitialized = defaults.wasPspdfkitInitialized()
@@ -150,6 +154,7 @@ internal class DashboardActivity : BaseActivity() {
                     Box {
                         val viewState by viewModel.viewStates.observeAsState(DashboardViewState())
                         val viewEffect by viewModel.viewEffects.observeAsState()
+                        val deepLinkNavigation by viewModel.deepLinkNavigation.observeAsState()
                         val isTablet = CustomLayoutSize.calculateLayoutType().isTablet()
                         LaunchedEffect(key1 = viewModel) {
                             viewModel.init(isTablet = isTablet)
@@ -166,7 +171,8 @@ internal class DashboardActivity : BaseActivity() {
                                     wasPspdfkitInitialized = wasPspdfkitInitialized,
                                     onExportPdf = onExportPdf,
                                     onExportHtml = onExportHtml,
-                                    onExitApp = { finish() }
+                                    onExitApp = { finish() },
+                                    deepLinkNavigation = deepLinkNavigation,
                                 )
                             } else {
                                 DashboardRootPhoneNavigation(
@@ -178,7 +184,8 @@ internal class DashboardActivity : BaseActivity() {
                                     viewEffect = viewEffect,
                                     onExportPdf = onExportPdf,
                                     onExportHtml = onExportHtml,
-                                    onExitApp = { finish() }
+                                    onExitApp = { finish() },
+                                    deepLinkNavigation = deepLinkNavigation,
                                 )
                             }
                             DashboardTopLevelDialogs(viewState = viewState, viewModel = viewModel)
@@ -189,6 +196,18 @@ internal class DashboardActivity : BaseActivity() {
             }
         }
 
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: Intent?) {
+        val link = intent?.getStringExtra(EXTRA_DEEP_LINK) ?: return
+        intent.removeExtra(EXTRA_DEEP_LINK)
+        viewModel.onDeepLink(link)
     }
 
     private fun showAppChooserExcludingZoteroApp(intent: Intent) {
@@ -225,6 +244,23 @@ internal class DashboardActivity : BaseActivity() {
     }
 
     companion object {
+        private const val EXTRA_DEEP_LINK = "org.zotero.android.DEEP_LINK"
+
+        /**
+         * Opens a zotero:// link in the running dashboard when there is one (its task is brought
+         * forward and the link arrives in [onNewIntent]), or in a new one.
+         */
+        fun getDeepLinkIntent(context: Context, link: String): Intent {
+            return Intent(context, DashboardActivity::class.java).apply {
+                putExtra(EXTRA_DEEP_LINK, link)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                            or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+            }
+        }
+
         fun getIntentClearTask(
             context: Context,
         ): Intent {

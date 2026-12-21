@@ -103,4 +103,17 @@
     <string name="pdf_settings_letter_spacing_title">Letter spacing</string>
     <string name="pdf_settings_page_width_title">Page width</string>
 
+    <!-- Shown when a zotero:// link (from another app) is malformed or of a kind the app does not handle -->
+    <string name="deep_link_unsupported">Zotero can’t open this link.</string>
+    <!-- Shown when a zotero:// link names an item that is not in the local database yet -->
+    <string name="deep_link_item_not_found">This item isn’t on this device yet. Sync Zotero and try the link again.</string>
+    <!-- Shown when a zotero:// link points at a parent item that has no PDF, EPUB or snapshot to open -->
+    <string name="deep_link_no_file">This item has no file to open.</string>
+    <!-- Shown when a zotero:// link points at an attachment the reader can’t display (not a PDF, EPUB or snapshot) -->
+    <string name="deep_link_unsupported_file">Zotero can’t open this kind of file from a link.</string>
+    <!-- Shown while the file a zotero:// link points to is downloaded before opening -->
+    <string name="deep_link_downloading">Downloading the file…</string>
+    <!-- Shown when downloading the file a zotero:// link points to fails -->
+    <string name="deep_link_download_failed">Couldn’t download the file. Check your connection and try again.</string>
+
 </resources>

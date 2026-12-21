@@ -165,6 +165,7 @@ private object ReaderDestinations {
 }
 
 private var isReaderSessionOpen = false
+private var readerSessionEntryId: String? = null
 
 fun ZoteroNavigation.toReaderScreen(
     readerParams: String,
@@ -179,11 +180,34 @@ fun ZoteroNavigation.toReaderScreen(
         return
     }
     isReaderSessionOpen = true
+    readerSessionEntryId = readerEntry.id
     readerEntry.lifecycle.addObserver(LifecycleEventObserver { _, event ->
-        if (event == Lifecycle.Event.ON_DESTROY) {
+        // Only the current session may clear the flag: a reader closed by
+        // toReaderScreenReplacingCurrent is destroyed after its replacement has opened.
+        if (event == Lifecycle.Event.ON_DESTROY && readerSessionEntryId == readerEntry.id) {
             isReaderSessionOpen = false
+            readerSessionEntryId = null
         }
     })
+}
+
+/**
+ * Opens the reader for a link from outside the app (zotero://open-pdf). If a document is already
+ * open it is closed first, as on desktop and iOS, instead of the link being ignored.
+ */
+fun ZoteroNavigation.toReaderScreenReplacingCurrent(
+    readerParams: String,
+    readerEncodedFilePathParam: String,
+) {
+    if (isReaderSessionOpen) {
+        navController.popBackStack(ReaderDestinations.READER_SCREEN_ROUTE, inclusive = true)
+        isReaderSessionOpen = false
+        readerSessionEntryId = null
+    }
+    toReaderScreen(
+        readerParams = readerParams,
+        readerEncodedFilePathParam = readerEncodedFilePathParam,
+    )
 }
 
 private fun ZoteroNavigation.toReaderAnnotationNavigation() {

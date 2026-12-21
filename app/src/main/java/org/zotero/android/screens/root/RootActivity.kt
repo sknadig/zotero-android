@@ -51,6 +51,12 @@ class RootActivity : BaseActivity(), Screen<RootViewState, RootViewEffect> {
         RootViewEffect.NavigateToSignIn -> navigateToOnboarding()
         RootViewEffect.NavigateToDashboard -> navigateToDashboard()
         RootViewEffect.NavigateToShare -> navigateToShare()
+        is RootViewEffect.NavigateToDashboardWithLink -> navigateToDashboardWithLink(effect.link)
+    }
+
+    private fun navigateToDashboardWithLink(link: String) {
+        startActivity(DashboardActivity.getDeepLinkIntent(this, link))
+        finish()
     }
 
     private fun navigateToOnboarding() {

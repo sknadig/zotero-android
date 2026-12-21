@@ -3,6 +3,7 @@ package org.zotero.android.architecture.navigation.tablet
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import org.zotero.android.screens.dashboard.deeplink.TabletDeepLinkRequests
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -50,6 +51,11 @@ internal fun TabletRightPaneNavigation(
     LaunchedEffect(Unit) {
         val itemDetailsArgs = ScreenArguments.pendingItemDetailsArgs ?: return@LaunchedEffect
         ScreenArguments.pendingItemDetailsArgs = null
+        navigation.toItemDetails(itemDetailsArgs)
+    }
+    val deepLinkItemDetails = TabletDeepLinkRequests.itemDetails.value
+    LaunchedEffect(key1 = deepLinkItemDetails) {
+        val itemDetailsArgs = deepLinkItemDetails?.consume() ?: return@LaunchedEffect
         navigation.toItemDetails(itemDetailsArgs)
     }
 

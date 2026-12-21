@@ -4,6 +4,15 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import org.zotero.android.androidx.content.longToast
+import org.zotero.android.architecture.Consumable
+import org.zotero.android.architecture.consumable
+import org.zotero.android.screens.dashboard.deeplink.DeepLinkNavigation
+import org.zotero.android.screens.dashboard.deeplink.DeepLinkResult
+import org.zotero.android.screens.dashboard.deeplink.ZoteroDeepLinkOpener
+import org.zotero.android.screens.dashboard.deeplink.ZoteroDeepLinkParser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.realm.OrderedCollectionChangeSet
 import io.realm.RealmResults
@@ -56,6 +65,7 @@ import org.zotero.android.uicomponents.bottomsheet.LongPressOptionItem
 import org.zotero.android.uicomponents.bottomsheet.LongPressOptionsHolder
 import org.zotero.android.uicomponents.snackbar.SnackbarMessage
 import org.zotero.android.webdav.WebDavSessionStorage
+import org.zotero.android.uicomponents.Strings
 import timber.log.Timber
 import java.io.File
 import java.nio.charset.StandardCharsets
@@ -73,10 +83,32 @@ class DashboardViewModel @Inject constructor(
     private val sessionController: SessionController,
     private val sessionStorage: WebDavSessionStorage,
     private val navigationParamsMarshaller: NavigationParamsMarshaller,
+    private val deepLinkOpener: ZoteroDeepLinkOpener,
 ) : BaseViewModel2<DashboardViewState, DashboardViewEffect>(DashboardViewState()),
     DebugLoggingInterface {
 
     var isTablet: Boolean = false
+
+    private val _deepLinkNavigation = MutableLiveData<Consumable<DeepLinkNavigation>>()
+    val deepLinkNavigation: LiveData<Consumable<DeepLinkNavigation>> = _deepLinkNavigation
+
+    fun onDeepLink(link: String) {
+        val parsed = ZoteroDeepLinkParser.parse(link)
+        if (parsed == null) {
+            Timber.w("DashboardViewModel: unsupported zotero link $link")
+            context.longToast(Strings.deep_link_unsupported)
+            return
+        }
+        viewModelScope.launch {
+            val result = deepLinkOpener.resolve(parsed) {
+                viewModelScope.launch { context.longToast(Strings.deep_link_downloading) }
+            }
+            when (result) {
+                is DeepLinkResult.Navigate -> _deepLinkNavigation.value = result.navigation.consumable()
+                is DeepLinkResult.Failed -> context.longToast(result.message)
+            }
+        }
+    }
     var groupLibraries: RealmResults<RGroup>? = null
 
     @Subscribe(threadMode = ThreadMode.MAIN)
