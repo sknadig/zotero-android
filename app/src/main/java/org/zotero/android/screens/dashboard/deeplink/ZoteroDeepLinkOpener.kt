@@ -1,6 +1,7 @@
 package org.zotero.android.screens.dashboard.deeplink
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -12,6 +13,7 @@ import org.zotero.android.architecture.coroutines.Dispatchers
 import org.zotero.android.architecture.navigation.NavigationParamsMarshaller
 import org.zotero.android.attachmentdownloader.AttachmentDownloader
 import org.zotero.android.attachmentdownloader.AttachmentDownloaderEventStream
+import org.zotero.android.database.DbError
 import org.zotero.android.database.DbWrapperMain
 import org.zotero.android.database.objects.Attachment
 import org.zotero.android.database.objects.ItemTypes
@@ -24,6 +26,7 @@ import org.zotero.android.screens.reader.data.ReaderArgs
 import org.zotero.android.screens.reader.data.ReaderInitialLocation
 import org.zotero.android.sync.AttachmentCreator
 import org.zotero.android.sync.Library
+import org.zotero.android.uicomponents.Strings
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
@@ -36,7 +39,7 @@ sealed interface DeepLinkNavigation {
 
 sealed interface DeepLinkResult {
     data class Navigate(val navigation: DeepLinkNavigation) : DeepLinkResult
-    data class Failed(val message: String) : DeepLinkResult
+    data class Failed(@StringRes val message: Int) : DeepLinkResult
 }
 
 /**
@@ -75,8 +78,12 @@ class ZoteroDeepLinkOpener @Inject constructor(
                     library = library,
                     childKey = if (parentKey != null) item.key else null,
                 )
-            } catch (e: Exception) {
+            } catch (e: DbError) {
+                // DbError extends Throwable, not Exception: an unsynced or unknown key lands here.
                 Timber.w(e, "ZoteroDeepLinkOpener: item ${link.key} in ${link.libraryId} not found")
+                null
+            } catch (e: Exception) {
+                Timber.e(e, "ZoteroDeepLinkOpener: could not read item ${link.key} in ${link.libraryId}")
                 null
             }
         } ?: return notFound()
@@ -118,10 +125,10 @@ class ZoteroDeepLinkOpener @Inject constructor(
                 val library = readLibrary(link)
                 val fileType = attachment?.type as? Attachment.Kind.file
                 if (attachment == null || fileType == null) {
-                    return@withContext PrepareResult.Failure("This Zotero item has no file to open.")
+                    return@withContext PrepareResult.Failure(Strings.deep_link_no_file)
                 }
                 if (fileType.contentType !in readerContentTypes) {
-                    return@withContext PrepareResult.Failure("Zotero can't open this kind of file from a link.")
+                    return@withContext PrepareResult.Failure(Strings.deep_link_unsupported_file)
                 }
                 val file = fileStore.attachmentFile(
                     libraryId = link.libraryId,
@@ -129,8 +136,12 @@ class ZoteroDeepLinkOpener @Inject constructor(
                     filename = fileType.filename
                 )
                 PrepareResult.Ready(attachment = attachment, parentKey = parentKey, library = library, file = file)
-            } catch (e: Exception) {
+            } catch (e: DbError) {
+                // DbError extends Throwable, not Exception: an unsynced or unknown key lands here.
                 Timber.w(e, "ZoteroDeepLinkOpener: item ${link.key} in ${link.libraryId} not found")
+                null
+            } catch (e: Exception) {
+                Timber.e(e, "ZoteroDeepLinkOpener: could not read item ${link.key} in ${link.libraryId}")
                 null
             }
         } ?: return notFound()
@@ -144,7 +155,7 @@ class ZoteroDeepLinkOpener @Inject constructor(
             onDownloadStarted()
             if (!download(ready.attachment, ready.parentKey) || !ready.file.exists()) {
                 Timber.w("ZoteroDeepLinkOpener: attachment ${ready.attachment.key} could not be downloaded")
-                return DeepLinkResult.Failed("Couldn't download the file. Check your connection and try again.")
+                return DeepLinkResult.Failed(Strings.deep_link_download_failed)
             }
         }
 
@@ -191,9 +202,7 @@ class ZoteroDeepLinkOpener @Inject constructor(
         update.await()?.kind is AttachmentDownloader.Update.Kind.ready
     }
 
-    private fun notFound() = DeepLinkResult.Failed(
-        "This item isn't on this device yet. Sync Zotero and try the link again."
-    )
+    private fun notFound() = DeepLinkResult.Failed(Strings.deep_link_item_not_found)
 
     private sealed interface PrepareResult {
         data class Ready(
@@ -203,7 +212,7 @@ class ZoteroDeepLinkOpener @Inject constructor(
             val file: File,
         ) : PrepareResult
 
-        data class Failure(val message: String) : PrepareResult
+        data class Failure(@StringRes val message: Int) : PrepareResult
     }
 
     private companion object {

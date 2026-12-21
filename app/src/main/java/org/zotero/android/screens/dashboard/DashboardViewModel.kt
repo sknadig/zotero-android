@@ -65,6 +65,7 @@ import org.zotero.android.uicomponents.bottomsheet.LongPressOptionItem
 import org.zotero.android.uicomponents.bottomsheet.LongPressOptionsHolder
 import org.zotero.android.uicomponents.snackbar.SnackbarMessage
 import org.zotero.android.webdav.WebDavSessionStorage
+import org.zotero.android.uicomponents.Strings
 import timber.log.Timber
 import java.io.File
 import java.nio.charset.StandardCharsets
@@ -95,15 +96,13 @@ class DashboardViewModel @Inject constructor(
         val parsed = ZoteroDeepLinkParser.parse(link)
         if (parsed == null) {
             Timber.w("DashboardViewModel: unsupported zotero link $link")
-            context.longToast("Zotero can't open this link.")
+            context.longToast(Strings.deep_link_unsupported)
             return
         }
-        Timber.i("DeepLink: received $parsed")
         viewModelScope.launch {
             val result = deepLinkOpener.resolve(parsed) {
-                viewModelScope.launch { context.longToast("Downloading the file…") }
+                viewModelScope.launch { context.longToast(Strings.deep_link_downloading) }
             }
-            Timber.i("DeepLink: resolved to ${result::class.simpleName}")
             when (result) {
                 is DeepLinkResult.Navigate -> _deepLinkNavigation.value = result.navigation.consumable()
                 is DeepLinkResult.Failed -> context.longToast(result.message)

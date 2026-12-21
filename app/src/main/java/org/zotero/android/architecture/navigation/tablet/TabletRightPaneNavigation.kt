@@ -4,7 +4,6 @@ package org.zotero.android.architecture.navigation.tablet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import org.zotero.android.screens.dashboard.deeplink.TabletDeepLinkRequests
-import timber.log.Timber
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -57,7 +56,6 @@ internal fun TabletRightPaneNavigation(
     val deepLinkItemDetails = TabletDeepLinkRequests.itemDetails.value
     LaunchedEffect(key1 = deepLinkItemDetails) {
         val itemDetailsArgs = deepLinkItemDetails?.consume() ?: return@LaunchedEffect
-        Timber.i("DeepLink: tablet right pane opens item details")
         navigation.toItemDetails(itemDetailsArgs)
     }
 

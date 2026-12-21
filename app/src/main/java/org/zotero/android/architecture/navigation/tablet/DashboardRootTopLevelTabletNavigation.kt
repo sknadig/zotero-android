@@ -15,7 +15,6 @@ import org.zotero.android.architecture.Consumable
 import org.zotero.android.architecture.consumable
 import org.zotero.android.screens.dashboard.deeplink.DeepLinkNavigation
 import org.zotero.android.screens.dashboard.deeplink.TabletDeepLinkRequests
-import timber.log.Timber
 import org.zotero.android.screens.reader.toReaderScreenReplacingCurrent
 import org.zotero.android.architecture.EventBusConstants
 import org.zotero.android.architecture.ScreenArguments
@@ -59,7 +58,6 @@ internal fun DashboardRootTopLevelTabletNavigation(
     LaunchedEffect(key1 = deepLinkNavigation) {
         val link = deepLinkNavigation?.consume()
         if (link != null) {
-            Timber.i("DeepLink: tablet navigation handles ${link::class.simpleName}")
         }
         when (link) {
             null -> Unit
